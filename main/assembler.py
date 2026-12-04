@@ -1,12 +1,11 @@
 import sys
 from pathlib import Path
-from encoder.code import Code
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from code import Code
+from encoder.code import Code
 from parser import Parser
 
 

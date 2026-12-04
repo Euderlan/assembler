@@ -1,4 +1,5 @@
 import pytest
+
 from encoder.code import Code
 from parser.parser import Parser
 
