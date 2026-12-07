@@ -37,7 +37,7 @@ def first_pass(input_path: str) -> SymbolTable:
     return symbol_table
 
 
-def assemble(input_path: str) -> Path:
+def second_pass(input_path: str, symbol_table: SymbolTable) -> Path:
     src_path = Path(input_path)
 
     if not src_path.exists():
@@ -45,6 +45,7 @@ def assemble(input_path: str) -> Path:
 
     out_path = src_path.with_suffix(".hack")
     parser = Parser(str(src_path))
+    next_variable_address = 16
 
     with open(out_path, "w", encoding="utf-8") as out:
         while parser.hasMoreInstructions():
@@ -53,11 +54,17 @@ def assemble(input_path: str) -> Path:
 
             if inst_type == "A_INSTRUCTION":
                 raw_symbol = parser.symbol()
-                if not raw_symbol.isdigit():
-                    raise ValueError(
-                        f"Etapa 1 suporta apenas endereços numéricos, encontrado: '@{raw_symbol}'"
-                    )
-                out.write(Code.a_instruction(int(raw_symbol)) + "\n")
+
+                if raw_symbol.isdigit():
+                    address = int(raw_symbol)
+                else:
+                    if not symbol_table.contains(raw_symbol):
+                        symbol_table.addEntry(raw_symbol, next_variable_address)
+                        next_variable_address += 1
+
+                    address = symbol_table.getAddress(raw_symbol)
+
+                out.write(Code.a_instruction(address) + "\n")
 
             elif inst_type == "C_INSTRUCTION":
                 bits = Code.c_instruction(
@@ -71,6 +78,11 @@ def assemble(input_path: str) -> Path:
                 continue
 
     return out_path
+
+
+def assemble(input_path: str) -> Path:
+    symbol_table = first_pass(input_path)
+    return second_pass(input_path, symbol_table)
 
 
 def main():
