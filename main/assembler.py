@@ -7,10 +7,39 @@ if str(ROOT_DIR) not in sys.path:
 
 from encoder.code import Code
 from parser import Parser
+from symbol_table import SymbolTable
+
+
+def first_pass(input_path: str) -> SymbolTable:
+    src_path = Path(input_path)
+
+    if not src_path.exists():
+        raise FileNotFoundError(f"Arquivo de entrada não encontrado: {src_path}")
+
+    parser = Parser(str(src_path))
+    symbol_table = SymbolTable()
+    rom_address = 0
+
+    while parser.hasMoreInstructions():
+        parser.advance()
+        inst_type = parser.instructionType()
+
+        if inst_type == "L_INSTRUCTION":
+            label = parser.symbol()
+
+            if symbol_table.contains(label):
+                raise ValueError(f"Símbolo já definido: '{label}'")
+
+            symbol_table.addEntry(label, rom_address)
+        else:
+            rom_address += 1
+
+    return symbol_table
 
 
 def assemble(input_path: str) -> Path:
     src_path = Path(input_path)
+
     if not src_path.exists():
         raise FileNotFoundError(f"Arquivo de entrada não encontrado: {src_path}")
 
@@ -39,7 +68,6 @@ def assemble(input_path: str) -> Path:
                 out.write(bits + "\n")
 
             elif inst_type == "L_INSTRUCTION":
-                # Rótulos serão tratados na Etapa 2
                 continue
 
     return out_path
