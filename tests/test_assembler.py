@@ -1,4 +1,6 @@
 import pytest
+import shutil
+from pathlib import Path
 
 from main.assembler import first_pass, second_pass, assemble
 
@@ -138,3 +140,24 @@ def test_assemble_numeric_addresses_and_predefined_symbols(tmp_path):
         "0100000000000000",
         "0110000000000000",
     ]
+
+
+@pytest.mark.parametrize(
+    "program",
+    ["max", "rect", "pong"],
+)
+def test_assemble_official_programs(program, tmp_path):
+    fixtures_dir = Path(__file__).parent / "fixtures" / "6" / program
+
+    source = fixtures_dir / f"{program.capitalize()}.asm"
+    reference = fixtures_dir / f"{program.capitalize()}L.hack"
+
+    asm_copy = tmp_path / source.name
+    shutil.copyfile(source, asm_copy)
+
+    output = assemble(str(asm_copy))
+
+    generated_lines = output.read_text(encoding="utf-8").splitlines()
+    reference_lines = reference.read_text(encoding="utf-8").splitlines()
+
+    assert generated_lines == reference_lines
